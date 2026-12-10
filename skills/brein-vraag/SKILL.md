@@ -1,6 +1,6 @@
 ---
 name: "brein-vraag"
-description: "Beantwoord vragen uit zijn Brein in Craft, met links naar de pagina's. Bij \"wat weet ik over…\", \"wie is…\", \"wat spraken we af met…\", \"zoek in mijn Brein\"."
+description: "Beantwoord vragen uit je Brein in Craft, met links naar de pagina's. Bij \"wat weet ik over…\", \"wie is…\", \"wat spraken we af met…\", \"zoek in mijn Brein\"."
 ---
 
 # Brein-vraag — antwoorden uit het Brein
@@ -13,7 +13,8 @@ Deze skill **leest alleen**. Er wordt niets opgeslagen, tenzij de eigenaar daar 
 
 1. **Begrijp de vraag.** Welke personen, organisaties, projecten of onderwerpen komen erin voor? Welke tijdsperiode?
 2. **Zoek in het Brein.**
-   - `search "<naam of trefwoord>" --limit 5` voor elke entiteit; probeer ook naamvarianten en synoniemen (Nederlands én Engels).
+   - Begin met `zoek` van de zoekdienst Brein zoeken (vindt ook andere bewoordingen). Elk resultaat heeft een titel, een link, een fragment en de datum `gewijzigd`.
+   - Daarna zo nodig Craft `search "<naam of trefwoord>" --limit 5` voor elke entiteit; probeer ook naamvarianten en synoniemen (Nederlands én Engels).
    - Controleer welke treffers in een Brein-map staan. Gebruik zo nodig `documents list --folder <folderId>` voor Mensen, Organisaties, Gesprekken of Ideeën & Concepten om titels te vergelijken.
    - Batch onafhankelijke zoekopdrachten met puntkomma's in één `craft_read`-aanroep.
 3. **Lees de relevante pagina's.** `blocks get <rootBlockId> --format markdown`. Volg links:
@@ -24,6 +25,13 @@ Deze skill **leest alleen**. Er wordt niets opgeslagen, tenzij de eigenaar daar 
 5. **Antwoord.**
    - Begin met het antwoord zelf, kort en direct.
    - Zet bij elke bewering waar het vandaan komt, als Craft-link: `[paginatitel](craftdocs://open?spaceId=<SPACE_ID>&blockId=<rootBlockId>)`.
+   - **Citaat, bron en datum.** Onderbouw elke belangrijke bewering met een letterlijk citaat uit de pagina, zodat de eigenaar het zelf kan controleren. Gebruik dit vaste format:
+     > "letterlijke zin uit de pagina"
+     > — [paginatitel](craftdocs://…), JJJJ-MM-DD
+     - Neem het citaat woord voor woord over uit de gelezen pagina (of uit het fragment van `zoek`). Vat het niet samen en verbeter het niet. Laat `block://`-links en opmaak weg, en kort af met … als de zin lang is.
+     - De datum is de datum van het moment zelf: de gespreksdatum, de datum van de tijdlijnregel, of de `datum` van een feit. Is die er niet, gebruik dan `gewijzigd` uit de zoekdienst en schrijf erbij "(laatst gewijzigd)".
+     - Zijn er meerdere citaten over hetzelfde, zet dan de nieuwste bovenaan. Spreken ze elkaar tegen, toon ze allebei met hun datum.
+     - Bij een kort antwoord met één bron is één citaat genoeg.
    - Neem de oorspronkelijke bronvermelding over als die ertoe doet ("volgens de eigenaar zelf", "uit het gesprek van 12 november").
    - Benoem tegenstrijdigheden tussen pagina's in plaats van er één te kiezen.
    - Benoem wat ontbreekt of verouderd lijkt (bijvoorbeeld: laatste tijdlijnregel is meer dan een half jaar oud).

@@ -15,7 +15,9 @@ Verwerk de nachtelijke updates van Sentient OS in het Brein in Craft. De eigenaa
    - Nieuwe personen, organisaties of ideeën: maak GEEN nieuwe pagina's; zet ze als voorstel op het verslag.
    - Indexeer elke bijgewerkte Brein-pagina opnieuw met indexeer_pagina (volledige markdown, juiste map).
 
-4. Verslag. Maak in Brein/Bronnen (folderId <ID_BRONNEN>) één pagina "JJJJ-MM-DD – Verwerking Sentient OS" met: verwerkte notities (namen), bijgewerkte Brein-pagina's (block://-links, één regel wat er veranderde), voorgestelde nieuwe pagina's (naam, waarom, uit welke notitie), tegenstrijdigheden, en wat bewust is overgeslagen. Indexeer die pagina (map Bronnen).
+4. Open vragen. Zet elke tegenstrijdigheid, onduidelijkheid (bijvoorbeeld een naam zonder achternaam, een persoon of organisatie die je niet zeker kunt koppelen, een dubbelzinnige verwijzing) en onvolledige afspraak (zonder datum of eigenaar) als regel onder "## Open" op de Craft-pagina "Open vragen" in Brein/Bronnen (rootBlockId <ID_OPEN_VRAGEN>), in de vorm "- [ ] JJJJ-MM-DD · soort · vraag — [pagina](block://id) · bron: Sentient OS, <notitienaam>", soort = tegenstrijdig, onduidelijk of onvolledig. Kijk eerst of dezelfde vraag er al staat (open of afgehandeld); zo ja, sla over. Formuleer elke vraag zo dat de eigenaar hem met één woord of korte zin kan beantwoorden, en noem wat je al weet. Gok niet: noteer op de Brein-pagina zelf alleen wat zeker is, of beide versies met bron. Indexeer de pagina Open vragen daarna (map Bronnen).
 
-Pas niets aan in de Sentient OS-map en verplaats of verwijder niets in Craft. Eindig met één regel in het Nederlands: aantal notities, bijgewerkte pagina's, voorstellen, en de Craft-link naar het verslag.
+5. Verslag. Maak in Brein/Bronnen (folderId <ID_BRONNEN>) één pagina "JJJJ-MM-DD – Verwerking Sentient OS" met: verwerkte notities (namen), bijgewerkte Brein-pagina's (block://-links, één regel wat er veranderde), voorgestelde nieuwe pagina's (naam, waarom, uit welke notitie), aantal nieuwe open vragen, en wat bewust is overgeslagen. Indexeer die pagina (map Bronnen).
+
+Pas niets aan in de Sentient OS-map en verplaats of verwijder niets in Craft. Eindig met één regel in het Nederlands: aantal notities, bijgewerkte pagina's, voorstellen, open vragen, en de Craft-link naar het verslag.
 ```

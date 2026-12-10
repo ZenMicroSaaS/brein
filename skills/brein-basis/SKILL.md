@@ -26,6 +26,7 @@ Craft-space: "<jouw Craft-space>" (spaceId `<SPACE_ID>`).
 | Brein/Reflecties | `<ID_REFLECTIES>` | Droomrondes (brein-droom): wekelijks en de nachtelijke "Dagdroom"; alleen synthese, geen nieuwe feiten |
 | Brein/Werkwijze | `<ID_WERKWIJZE>` | Kopieën van de Brein-skills, zodat andere agents dezelfde werkwijze kunnen volgen |
 | Zoekindex-map "Documenten" (geen Craft-map) | page_id `gdrive:<fileId>` | Google-documenten uit de dagverwerking: alleen in de zoekindex, als ruwe bron met link naar Drive |
+| Brein/Bronnen/Open vragen (document) | rootBlockId `<ID_OPEN_VRAGEN>` | Vragen van de geplande taken aan de eigenaar: tegenstrijdig, onduidelijk of onvolledig. Kopjes `## Open` en `## Afgehandeld` |
 | Brein/Feiten (document) | rootBlockId `<ID_FEITEN_DOC>`, collectie `<ID_FEITEN_COLLECTIE>` | Losse feiten, één rij per feit (zie "Feiten") |
 
 Projecten horen **niet** in het Brein: die staan al elders in Craft (onder meer de map Werk). Het Brein linkt ernaar, het kopieert ze niet.
