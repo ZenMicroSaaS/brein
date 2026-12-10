@@ -10,9 +10,9 @@ Losjes gebaseerd op het GBrain-concept van Garry Tan, en uitgebreid met eigen in
 
 | Map | Inhoud |
 | --- | --- |
-| [`skills/`](skills) | Acht Claude-skills die de werkwijze vastleggen. Begin bij `brein-basis`. |
+| [`skills/`](skills) | Acht Claude-skills die de werkwijze vastleggen, plus `plaud-naar-craft` voor losse Plaud-opnames. Begin bij `brein-basis`. |
 | [`zoekdienst/`](zoekdienst) | De Cloudflare-worker `brein-zoek`: hybride zoeken, relatiegraaf, MCP-connector voor Claude. |
-| [`geplande-taken/`](geplande-taken) | De prompts van de zeven geplande taken die het Brein dagelijks en wekelijks bijhouden. |
+| [`geplande-taken/`](geplande-taken) | De prompts van de acht geplande taken die het Brein dagelijks en wekelijks bijhouden. |
 | [`docs/schema.md`](docs/schema.md) | Schema's van de architectuur en het dagritme. |
 | [`docs/obsidian.md`](docs/obsidian.md) | Obsidian of een andere Markdown-map gebruiken in plaats van Craft. |
 | [`docs/chatgpt.md`](docs/chatgpt.md) | ChatGPT gebruiken naast of in plaats van Claude. |
@@ -94,6 +94,7 @@ De vijf spelregels die alles betrouwbaar houden:
 - Alles staat in jouw eigen Craft-, Google- en Cloudflare-omgeving.
 - De skills leggen nooit wachtwoorden, sleutels, rekening-, kaart- of identificatienummers vast, en geen gezondheidsinformatie over anderen tenzij je daar zelf om vraagt.
 - Geplande taken maken geen nieuwe pagina's en verwijderen niets; voorstellen komen ter goedkeuring in de wekelijkse reflectie.
+- Geplande taken gokken niet: wat onduidelijk of tegenstrijdig is, komt op de pagina Open vragen en wordt elke ochtend in de vragenronde aan je voorgelegd.
 - Sentient OS leest berichten lokaal op je Mac; alleen samenvattingen gaan verder.
 
 ## Verantwoording

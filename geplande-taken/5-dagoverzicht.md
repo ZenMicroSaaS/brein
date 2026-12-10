@@ -16,7 +16,9 @@ Verwerk het dagoverzicht van vandaag in het Brein in Craft. De eigenaar heeft hi
    - Nieuwe personen of organisaties: maak GEEN nieuwe pagina's; zet ze als voorstel op het verslag.
    - Indexeer elke bijgewerkte Brein-pagina opnieuw met indexeer_pagina (volledige markdown, juiste map) en indexeer ook de dagoverzichtpagina zelf (map Bronnen).
 
-4. Verslag. Voeg onderaan de dagoverzichtpagina een sectie "## Verwerkt in het Brein" toe met: bijgewerkte pagina's (block://-links, één regel wat er veranderde), voorgestelde nieuwe pagina's (naam, waarom), en wat bewust is overgeslagen. Pas de rest van de dagoverzichtpagina niet aan.
+4. Open vragen. Zet elke tegenstrijdigheid, onduidelijkheid (bijvoorbeeld een naam zonder achternaam, een persoon of organisatie die je niet zeker kunt koppelen, een dubbelzinnige verwijzing) en onvolledige afspraak (zonder datum of eigenaar) als regel onder "## Open" op de Craft-pagina "Open vragen" in Brein/Bronnen (rootBlockId <ID_OPEN_VRAGEN>), in de vorm "- [ ] JJJJ-MM-DD · soort · vraag — [pagina](block://id) · bron: [dagoverzicht](block://id)", soort = tegenstrijdig, onduidelijk of onvolledig. Kijk eerst of dezelfde vraag er al staat (open of afgehandeld); zo ja, sla over. Formuleer elke vraag zo dat de eigenaar hem met één woord of korte zin kan beantwoorden, en noem wat je al weet. Gok niet: noteer op de Brein-pagina zelf alleen wat zeker is, of beide versies met bron. Indexeer de pagina Open vragen daarna (map Bronnen).
 
-Verplaats en verwijder niets. Eindig met één regel in het Nederlands: aantal bijgewerkte pagina's, aantal voorstellen, en de Craft-link naar het dagoverzicht.
+5. Verslag. Voeg onderaan de dagoverzichtpagina een sectie "## Verwerkt in het Brein" toe met: bijgewerkte pagina's (block://-links, één regel wat er veranderde), voorgestelde nieuwe pagina's (naam, waarom), aantal nieuwe open vragen, en wat bewust is overgeslagen. Pas de rest van de dagoverzichtpagina niet aan.
+
+Verplaats en verwijder niets. Eindig met één regel in het Nederlands: aantal bijgewerkte pagina's, aantal voorstellen, open vragen, en de Craft-link naar het dagoverzicht.
 ```

@@ -38,7 +38,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  A["23:41<br/>Google-documenten"] --> B["02:47<br/>Zoekindex bijwerken"] --> C["03:00<br/>Sentient OS (Mac)"] --> D["03:29<br/>Dagdroom"] --> E["05:41<br/>Sentient verwerken"] --> F["08:00<br/>Dagoverzicht (andere agent)"] --> G["08:23<br/>Dagoverzicht verwerken"] --> H["09:00<br/>Alles staat klaar"]
+  A["23:41<br/>Google-documenten"] --> B["02:47<br/>Zoekindex bijwerken"] --> C["03:00<br/>Sentient OS (Mac)"] --> D["03:29<br/>Dagdroom"] --> E["05:41<br/>Sentient verwerken"] --> F["08:00<br/>Dagoverzicht (andere agent)"] --> G["08:23<br/>Dagoverzicht verwerken"] --> H["09:00<br/>Alles staat klaar"] --> I["09:30<br/>Vragenronde"]
 ```
 
 Wekelijks: **zondag 19:42** de weekdroom (reflectie plus een lijst *Ter goedkeuring* met voorgestelde nieuwe pagina's) en **maandag 07:13** de controle (links terug, dubbelingen, verouderde info, zoekindex).
@@ -52,6 +52,7 @@ Wekelijks: **zondag 19:42** de weekdroom (reflectie plus een lijst *Ter goedkeur
 | Dagoverzicht verwerken | dagelijks 08:23 | bestaande pagina's + sectie op het overzicht | [5](../geplande-taken/5-dagoverzicht.md) |
 | Wekelijkse controle | maandag 07:13 | niets, alleen rapport | [6](../geplande-taken/6-wekelijkse-controle.md) |
 | Weekdroom | zondag 19:42 | alleen Reflecties | [7](../geplande-taken/7-weekdroom.md) |
+| Vragenronde | dagelijks 09:30 | bestaande pagina's na jouw antwoord + Open vragen | [8](../geplande-taken/8-vragenronde.md) |
 
 ## Skills
 
@@ -65,3 +66,4 @@ Wekelijks: **zondag 19:42** de weekdroom (reflectie plus een lijst *Ter goedkeur
 | brein-briefing | dagbriefing, mail verwerken | bestaande pagina's |
 | brein-droom | reflectie, patronen, voorstellen | alleen Reflecties |
 | brein-onderhoud | links, dubbelingen, verouderde info | rapport; repareren na akkoord |
+| plaud-naar-craft | "zet opname X in Craft bij Y" | alleen de gekozen plek in Craft |
