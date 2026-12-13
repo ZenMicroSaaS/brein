@@ -75,6 +75,7 @@ Vraag de eigenaar altijd voordat er iets live gaat of de echte index of database
 ## Werkwijze in deze repo
 
 - Werk op een branch en lever op als pull request; niet rechtstreeks op `main`.
+- Behoud bestaande werking en opbouw. Geen ongevraagde grote herschrijvingen van skills, taken of zoekdienst.
 - Commitberichten en teksten in het Nederlands.
 - Houd de stijl van de skills aan: korte zinnen, tabellen voor ID's en tools, concrete Craft-opdrachten in backticks.
 - Licentie MIT. Merknamen (Craft, Claude, Cloudflare, enz.) blijven van hun eigenaars; zie "Verantwoording" in `README.md`.
