@@ -133,17 +133,138 @@ export function parseRelations(text: string): Relation[] {
   return out;
 }
 
-/** Build a safe FTS5 MATCH expression: each word quoted, prefix match, OR-combined. */
-export function ftsQuery(q: string): string | null {
-  const words = (q || "")
+// Words that say nothing about the subject. Without this list "er" and "is" match (as prefixes) nearly every page.
+const STOPWORDS = new Set(
+  ("aan al als bij dan dat de den der deze die dit doe door een en er ga gaat ging had heb hebben heeft het hij hoe hun ik in is je kan " +
+    "me met mij mijn na naar niet nog nu of om ons ook op over te tot uit van voor waar was wat we wel welke werd wie wij wil word wordt " +
+    "zal ze zich zij zijn zo zou the and are for from how of on that this to was what when where which who with").split(" "),
+);
+const MONTHS =
+  /^(januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december|january|february|march|may|june|july|august|october)$/;
+
+/** Search words of a question. Falls back to all words when only stop words are left. */
+export function queryWords(q: string): string[] {
+  const all = (q || "")
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .split(/[^\p{L}\p{N}]+/u)
-    .filter((w) => w.length >= 2)
-    .slice(0, 12);
-  if (!words.length) return null;
-  return words.map((w) => `"${w.replace(/"/g, "")}"*`).join(" OR ");
+    .filter((w) => w.length >= 2);
+  const words = all.filter((w) => !STOPWORDS.has(w));
+  return (words.length ? words : all).slice(0, 12);
+}
+
+/** Build a safe FTS5 MATCH expression: each word quoted, prefix match, OR-combined. */
+export function ftsQuery(q: string): string | null {
+  const words = queryWords(q);
+  return words.length ? wordsExpr(words) : null;
+}
+
+const wordsExpr = (words: string[]) => words.map((w) => `"${w}"*`).join(" OR ");
+
+// ---------- searching by period ----------
+
+export interface Period {
+  van: string; // YYYY-MM-DD, inclusive
+  tot: string; // YYYY-MM-DD, inclusive
+}
+
+const iso = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
+
+function bound(value: string, end: boolean): string {
+  const m = value.trim().match(/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/);
+  const fout = new Error(`Ongeldige datum "${value}": gebruik JJJJ-MM-DD, JJJJ-MM of JJJJ`);
+  if (!m) throw fout;
+  const y = Number(m[1]);
+  const mo = m[2] ? Number(m[2]) : end ? 12 : 1;
+  if (y < 1900 || mo < 1 || mo > 12) throw fout;
+  const last = Number(iso(y, mo + 1, 0).slice(8));
+  const d = m[3] ? Number(m[3]) : end ? last : 1;
+  if (d < 1 || d > last) throw fout;
+  return iso(y, mo, d);
+}
+
+/** Period from "van" and "tot" (JJJJ-MM-DD, JJJJ-MM or JJJJ, both inclusive). Only "van" means until today. */
+export function parsePeriod(van: unknown, tot: unknown, today: string): Period | null {
+  const v = String(van ?? "").trim();
+  const t = String(tot ?? "").trim();
+  if (!v && !t) return null;
+  const from = v ? bound(v, false) : "2000-01-01";
+  let to = t ? bound(t, true) : today;
+  if (!t && from > to) to = bound(v, true); // a start in the future without an end: that day, month or year
+  if (from > to) throw new Error('"van" ligt na "tot"');
+  return { van: from, tot: to };
+}
+
+/**
+ * FTS5 expression for the dates in a period. The tokenizer splits "2026-12-28" into 2026, 12 and 28,
+ * so the phrase "2026 12" finds a whole month. Rough first selection: inPeriod() checks precisely.
+ */
+export function periodQuery(p: Period): string {
+  const out: string[] = [];
+  let cur = p.van;
+  while (cur <= p.tot) {
+    const [y, m, d] = cur.split("-").map(Number);
+    if (m === 1 && d === 1 && iso(y, 12, 31) <= p.tot) {
+      out.push(`"${cur.slice(0, 4)}"`);
+      cur = iso(y + 1, 1, 1);
+    } else if (d === 1 && iso(y, m + 1, 0) <= p.tot) {
+      out.push(`"${cur.slice(0, 4)} ${cur.slice(5, 7)}"`);
+      cur = iso(y, m + 1, 1);
+    } else {
+      out.push(`"${cur.replace(/-/g, " ")}"`);
+      cur = iso(y, m, d + 1);
+    }
+  }
+  return out.join(" OR ");
+}
+
+/** Keyword expression within a period. Month names and years in the question are dropped: the period covers them. */
+export function ftsPeriodQuery(q: string, p: Period): string {
+  const words = queryWords(q).filter((w) => !MONTHS.test(w) && !/^(19|20)\d\d$/.test(w));
+  return words.length ? `(${periodQuery(p)}) AND (${wordsExpr(words)})` : periodQuery(p);
+}
+
+/** The list items and paragraphs of a chunk, without the "Title (Map)" header. Long lists are stored on one line. */
+export function entries(chunk: string): string[] {
+  const body = chunk.includes("\n\n") ? chunk.slice(chunk.indexOf("\n\n") + 2) : "";
+  return body
+    .split(/\n+|\s(?=- (?:\*\*|\[[ xX]\] ))|(?<=[\]).])\s(?=- )/)
+    .map((e) => e.trim())
+    .filter((e) => e && !/^#{1,6}\s/.test(e) && e.replace(/\[Bron:[^\]]*\](\([^)]*\))?/g, "").trim());
+}
+
+const inRange = (date: string, p: Period) =>
+  date.length === 7 ? date >= p.van.slice(0, 7) && date <= p.tot.slice(0, 7) : date >= p.van && date <= p.tot;
+
+/**
+ * The entries of a chunk that belong to a period. A timeline line counts by its own date, not by the date of its source.
+ * Other lines count by any date in them, or by the date in the page title (conversations, daily pages).
+ */
+export function entriesInPeriod(title: string, chunk: string, p: Period): string[] {
+  const titleDate = title.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+  return entries(chunk).filter((e) => {
+    const own = e.match(/^[-*]\s+\*\*(\d{4}-\d{2}(?:-\d{2})?)\b/)?.[1];
+    if (own) return inRange(own, p);
+    if (titleDate && inRange(titleDate, p)) return true;
+    return (e.match(/(?<![\w-])\d{4}-\d{2}-\d{2}(?![\w-])/g) ?? []).some((d) => inRange(d, p));
+  });
+}
+
+// ---------- ranking ----------
+
+/** Reports and reflections repeat what is on the pages themselves, so they count for less. */
+export const REPORT_MAPS = new Set(["Bronnen", "Reflecties"]);
+export const REPORT_WEIGHT = 0.7;
+/** "Stand van zaken" holds what is true now, so it wins from older lines on the same page. */
+export const CURRENT_WEIGHT = 1.25;
+/** A page whose title contains every search word is the page about that subject ("wie is ..."). */
+export const TITLE_WEIGHT = 1.3;
+
+export function titleMatches(title: string, q: string): boolean {
+  const inTitle = new Set(queryWords(title));
+  const words = queryWords(q);
+  return words.length > 0 && words.every((w) => inTitle.has(w));
 }
 
 export interface Ranked {
@@ -152,7 +273,7 @@ export interface Ranked {
 }
 
 /** Reciprocal rank fusion over several ranked lists of chunks; returns best score per page. */
-export function rrf(lists: Ranked[][], k = 60): Map<string, { score: number; bestChunk: string }> {
+export function rrf(lists: Ranked[][], k = 60, weight: (chunkId: string) => number = () => 1): Map<string, { score: number; bestChunk: string }> {
   const chunkScores = new Map<string, { score: number; pageId: string }>();
   for (const list of lists) {
     list.forEach((item, idx) => {
@@ -162,7 +283,8 @@ export function rrf(lists: Ranked[][], k = 60): Map<string, { score: number; bes
     });
   }
   const pages = new Map<string, { score: number; bestChunk: string }>();
-  for (const [chunkId, { score, pageId }] of chunkScores) {
+  for (const [chunkId, { score: raw, pageId }] of chunkScores) {
+    const score = raw * weight(chunkId);
     const p = pages.get(pageId);
     if (!p) pages.set(pageId, { score, bestChunk: chunkId });
     else {
@@ -174,18 +296,36 @@ export function rrf(lists: Ranked[][], k = 60): Map<string, { score: number; bes
   return pages;
 }
 
-/** Short snippet around the first query word, for display. */
-export function snippet(text: string, q: string, len = 280): string {
-  const body = text.replace(/\s+/g, " ").trim();
-  const words = (q || "").toLowerCase().split(/\s+/).filter((w) => w.length > 3);
-  let pos = -1;
-  for (const w of words) {
-    pos = body.toLowerCase().indexOf(w);
-    if (pos >= 0) break;
+/** Fragment for display: the entries that share the most words with the question, in page order, without link targets. */
+export function snippet(items: string[], q: string, len = 400): string {
+  const words = queryWords(q);
+  const plain = items.map((e) => e.replace(/\[([^\]]+)\]\([^)\s]*\)/g, "$1").replace(/\s+/g, " ").trim());
+  const ranked = plain
+    .map((text, i) => {
+      const low = text.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+      return { i, text, hits: words.filter((w) => low.includes(w)).length };
+    })
+    .sort((a, b) => b.hits - a.hits || a.i - b.i);
+  const picked: typeof ranked = [];
+  let used = 0;
+  for (const r of ranked) {
+    if (picked.length && (used + r.text.length > len || (r.hits === 0 && ranked[0].hits > 0))) continue;
+    picked.push(r);
+    used += r.text.length;
   }
-  const start = Math.max(0, pos < 0 ? 0 : pos - 80);
-  const s = body.slice(start, start + len);
-  return (start > 0 ? "…" : "") + s + (start + len < body.length ? "…" : "");
+  return picked
+    .sort((a, b) => a.i - b.i)
+    .map((r) => shorten(r.text, words, len))
+    .join("\n");
+}
+
+function shorten(text: string, words: string[], len: number): string {
+  if (text.length <= len) return text;
+  const low = text.toLowerCase();
+  const hits = words.map((w) => low.indexOf(w)).filter((i) => i >= 0);
+  const first = hits.length ? Math.min(...hits) : 0;
+  const start = first < len - 80 ? 0 : first - 80;
+  return (start > 0 ? "…" : "") + text.slice(start, start + len).trim() + (start + len < text.length ? "…" : "");
 }
 
 export function craftLink(spaceId: string, pageId: string, vault?: string): string {

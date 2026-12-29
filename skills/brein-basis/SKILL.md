@@ -38,7 +38,7 @@ Naast Craft is er een eigen zoekdienst op Cloudflare: de connector **Brein zoeke
 
 | Tool | Gebruik |
 |---|---|
-| `zoek` (vraag, aantal, map) | Hybride zoeken: op betekenis én trefwoord. Eerste stap bij elke vraag over het Brein. |
+| `zoek` (vraag, aantal, map, van, tot) | Hybride zoeken: op betekenis én trefwoord. Eerste stap bij elke vraag over het Brein. Gaat de vraag over een periode ("in december", "vorige week"), vul dan `van` en `tot` in (JJJJ-MM-DD, JJJJ-MM of JJJJ). |
 | `relaties` (page_id of naam) | Getypeerde relaties in beide richtingen, plus welke pagina's ernaar linken. |
 | `vergelijkbaar` (page_id) | Inhoudelijk vergelijkbare pagina's. |
 | `index_status` | Welke pagina's geïndexeerd zijn en wanneer. |
