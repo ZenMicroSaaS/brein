@@ -86,7 +86,7 @@ De vijf spelregels die alles betrouwbaar houden:
 1. **Eén pagina per onderwerp.** Zoek met naamvarianten voordat je iets aanmaakt.
 2. **Elk feit met bron en datum.** Tegenstrijdigheden blijven zichtbaar, met beide bronnen.
 3. **Links in twee richtingen.** Linkt A naar B, dan krijgt B ook een link naar A.
-4. **Stand van zaken is de actuele waarheid; de Tijdlijn groeit alleen aan.**
+4. **Stand van zaken is de actuele waarheid; de Tijdlijn groeit alleen aan.** Eén regel per onderwerp, die je herschrijft als er nieuws is.
 5. **Na elke wijziging opnieuw indexeren.**
 
 ## Privacy en grenzen
