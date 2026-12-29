@@ -6,13 +6,23 @@
 import {
   chunkText,
   craftLink,
+  CURRENT_WEIGHT,
+  entries,
+  entriesInPeriod,
   normId,
   extractVectors,
+  ftsPeriodQuery,
   ftsQuery,
   parseLinks,
+  parsePeriod,
   parseRelations,
+  REPORT_MAPS,
+  periodQuery,
+  REPORT_WEIGHT,
   rrf,
   snippet,
+  TITLE_WEIGHT,
+  titleMatches,
   type Ranked,
 } from "./lib";
 
@@ -35,7 +45,7 @@ const TOOLS = [
   {
     name: "zoek",
     description:
-      "Zoek in het Brein op betekenis én trefwoord (hybride). Geeft de best passende pagina's met titel, map, Craft-link en een fragment. Gebruik dit vóór Craft-zoeken bij vragen over mensen, organisaties, gesprekken, ideeën en feiten.",
+      "Zoek in het Brein op betekenis én trefwoord (hybride). Geeft de best passende pagina's met titel, map, Craft-link en een fragment. Gebruik dit vóór Craft-zoeken bij vragen over mensen, organisaties, gesprekken, ideeën en feiten. Gaat de vraag over een periode (\"in december\", \"vorige week\", \"sinds de zomer\"), vul dan van en tot in: je krijgt alleen regels uit die periode.",
     inputSchema: {
       type: "object",
       properties: {
@@ -45,6 +55,8 @@ const TOOLS = [
           type: "string",
           description: "Optioneel: alleen in deze map zoeken (Mensen, Organisaties, Gesprekken, Ideeën & Concepten, Bronnen, Feiten).",
         },
+        van: { type: "string", description: "Optioneel: begin van de periode (JJJJ-MM-DD, JJJJ-MM of JJJJ). Zonder tot: tot en met vandaag." },
+        tot: { type: "string", description: "Optioneel: einde van de periode, die dag, maand of dat jaar meegerekend (JJJJ-MM-DD, JJJJ-MM of JJJJ)." },
       },
       required: ["vraag"],
     },
@@ -223,52 +235,96 @@ export async function zoek(env: Env, a: Args) {
   const aantal = Math.min(25, Math.max(1, Number(a.aantal) || 8));
   const map = a.map ? String(a.map) : "";
 
-  const lists: Ranked[][] = [];
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(new Date());
+  const periode = parsePeriod(a.van, a.tot, today);
 
-  // Keyword (FTS5) leg.
-  const fq = ftsQuery(vraag);
-  if (fq) {
+  let lists: Ranked[][] = [];
+
+  const keyword = async (fq: string): Promise<Ranked[]> => {
     const sql = `SELECT chunk_id, page_id FROM chunks_fts WHERE chunks_fts MATCH ?${map ? " AND map = ?" : ""}
-                 ORDER BY bm25(chunks_fts, 0.0, 0.0, 4.0, 0.0, 1.0) LIMIT 25`;
+                 ORDER BY bm25(chunks_fts, 0.0, 0.0, 4.0, 0.0, 1.0) LIMIT ${LEG_SIZE}`;
     const stmt = map ? env.DB.prepare(sql).bind(fq, map) : env.DB.prepare(sql).bind(fq);
     const { results } = await stmt.all<{ chunk_id: string; page_id: string }>();
-    lists.push(results.map((r) => ({ id: r.chunk_id, pageId: r.page_id })));
-  }
+    return results.map((r) => ({ id: r.chunk_id, pageId: r.page_id }));
+  };
 
-  // Semantic (vector) leg.
+  // Keyword (FTS5) leg.
+  const fq = periode ? ftsPeriodQuery(vraag, periode) : ftsQuery(vraag);
+  if (fq) lists.push(await keyword(fq));
+
+  // Semantic (vector) leg. Without metadata Vectorize returns up to 100 matches; the page id is part of the vector id.
   const [qv] = await embed(env, [vraag]);
   const vq = await env.VECTORS.query(qv, {
-    topK: 25,
-    returnMetadata: "all",
+    topK: LEG_SIZE,
+    returnMetadata: "none",
     ...(map ? { filter: { map } } : {}),
   });
-  lists.push(
-    vq.matches.map((m) => ({ id: m.id, pageId: String((m.metadata as Record<string, unknown>)?.page_id ?? m.id.split("#")[0]) })),
-  );
+  lists.push(vq.matches.map((m) => ({ id: m.id, pageId: m.id.slice(0, m.id.lastIndexOf("#")) })));
 
-  const fused = [...rrf(lists).entries()].sort((x, y) => y[1].score - x[1].score).slice(0, aantal);
-  if (!fused.length) return { vraag, resultaten: [] };
+  // Everything from the period, whatever the words: only fills up the results below the real matches.
+  const found = new Set(lists.flat().map((r) => r.id));
+  const filler = periode ? (await keyword(periodQuery(periode))).filter((r) => !found.has(r.id)) : [];
+  const fillerIds = new Set(filler.map((r) => r.id));
+  if (filler.length) lists.push(filler);
 
-  const results = [];
-  for (const [pageId, { score, bestChunk }] of fused) {
-    const page = await env.DB.prepare("SELECT title, map, gewijzigd FROM pages WHERE page_id = ?").bind(pageId).first<{
-      title: string;
-      map: string;
-      gewijzigd: string | null;
-    }>();
-    const chunk = await env.DB.prepare("SELECT text FROM chunks_fts WHERE chunk_id = ?").bind(bestChunk).first<{ text: string }>();
-    if (!page) continue;
-    results.push({
-      titel: page.title,
-      map: page.map,
+  const chunks = await loadChunks(env, [...new Set(lists.flat().map((r) => r.id))]);
+  const items = new Map<string, string[]>();
+  for (const [id, c] of chunks) items.set(id, periode ? entriesInPeriod(c.title, c.text, periode) : entries(c.text));
+
+  // Vectors can lag behind the index; and within a period only chunks with a line from that period count.
+  lists = lists.map((l) => l.filter((r) => chunks.has(r.id) && (!periode || items.get(r.id)!.length > 0)));
+
+  const weight = (id: string) => {
+    const c = chunks.get(id)!;
+    const report = !map && REPORT_MAPS.has(c.map) ? REPORT_WEIGHT : 1;
+    const current = !periode && /\n\n## Stand van zaken\s+[^#\s]/.test(c.text) ? CURRENT_WEIGHT : 1;
+    const title = titleMatches(c.title, vraag) ? TITLE_WEIGHT : 1;
+    return report * current * title * (fillerIds.has(id) ? FILLER_WEIGHT : 1);
+  };
+  const fused = [...rrf(lists, 60, weight).entries()].sort((x, y) => y[1].score - x[1].score).slice(0, aantal);
+
+  const resultaten = fused.map(([pageId, { score, bestChunk }]) => {
+    const c = chunks.get(bestChunk)!;
+    return {
+      titel: c.title,
+      map: c.map,
       page_id: pageId,
       link: craftLink(env.CRAFT_SPACE_ID, pageId, env.MD_VAULT),
       score: Number(score.toFixed(4)),
-      fragment: chunk ? snippet(chunk.text, vraag) : "",
-      gewijzigd: page.gewijzigd,
-    });
+      fragment: snippet(items.get(bestChunk)!, vraag),
+      gewijzigd: c.gewijzigd,
+    };
+  });
+  return { vraag, ...(periode ? { periode } : {}), resultaten };
+}
+
+/** Candidates per leg; 100 is the maximum Vectorize returns. */
+const LEG_SIZE = 100;
+/** Low enough to stay below the last real match (rank 100 in one leg). */
+const FILLER_WEIGHT = 0.15;
+
+interface ChunkRow {
+  chunk_id: string;
+  title: string;
+  map: string;
+  text: string;
+  gewijzigd: string | null;
+}
+
+async function loadChunks(env: Env, ids: string[]): Promise<Map<string, ChunkRow>> {
+  const out = new Map<string, ChunkRow>();
+  // D1 allows 100 bound parameters per query.
+  for (let i = 0; i < ids.length; i += 100) {
+    const part = ids.slice(i, i + 100);
+    const { results } = await env.DB.prepare(
+      `SELECT c.chunk_id, p.title, p.map, c.text, p.gewijzigd FROM chunks_fts c JOIN pages p ON p.page_id = c.page_id
+       WHERE c.chunk_id IN (${part.map(() => "?").join(",")})`,
+    )
+      .bind(...part)
+      .all<ChunkRow>();
+    for (const r of results) out.set(r.chunk_id, r);
   }
-  return { vraag, resultaten: results };
+  return out;
 }
 
 async function resolvePage(env: Env, a: Args) {

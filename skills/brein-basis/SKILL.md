@@ -38,7 +38,7 @@ Naast Craft is er een eigen zoekdienst op Cloudflare: de connector **Brein zoeke
 
 | Tool | Gebruik |
 |---|---|
-| `zoek` (vraag, aantal, map) | Hybride zoeken: op betekenis én trefwoord. Eerste stap bij elke vraag over het Brein. |
+| `zoek` (vraag, aantal, map, van, tot) | Hybride zoeken: op betekenis én trefwoord. Eerste stap bij elke vraag over het Brein. Gaat de vraag over een periode ("in december", "vorige week"), vul dan `van` en `tot` in (JJJJ-MM-DD, JJJJ-MM of JJJJ). |
 | `relaties` (page_id of naam) | Getypeerde relaties in beide richtingen, plus welke pagina's ernaar linken. |
 | `vergelijkbaar` (page_id) | Inhoudelijk vergelijkbare pagina's. |
 | `index_status` | Welke pagina's geïndexeerd zijn en wanneer. |
@@ -175,7 +175,13 @@ Links naar andere ideeën, mensen, projecten.
 ## Bijwerken van een bestaande pagina
 
 - Lees eerst de hele pagina (`blocks get <id> --format json`) om de blok-id's te kennen.
-- **Stand van zaken** is een samenvatting: herschrijf een regel als het feit veranderd is (oude situatie mag tussen haakjes blijven: "nu bij X (eerder Y)").
+- **Stand van zaken** is een samenvatting van wat nú geldt, geen logboek:
+  - Eén regel per onderwerp, beginnend met het onderwerp in vet (`- **Overeenkomst:** …`). Streef naar hooguit 8 regels.
+  - Is er nieuws over een onderwerp dat er al staat, herschrijf dan die regel. Voeg geen tweede regel toe met "Op <datum> …". De oude situatie mag kort tussen haakjes blijven: "nu bij X (eerder Y)".
+  - Zet gebeurtenissen en tussenstappen alleen in de Tijdlijn. Staat een feit uit een oude regel nog niet in de Tijdlijn, zet het daar dan eerst neer, met bron, voordat je de regel vervangt.
+  - Een tegenstrijdigheid blijft staan zolang die open is. Is die opgelost, laat dan alleen de uitkomst staan en zet de oplossing in de Tijdlijn.
+  - Wat belangrijk is maar niet bekend, komt in één regel **Niet vastgelegd**.
+  - Een zwakkere bron vervangt nooit wat de eigenaar zelf zei (zie regel 5).
 - **Tijdlijn** is een logboek: alleen toevoegen, nooit herschrijven. Nieuwste onderaan.
 - Voeg nieuwe regels toe met `blocks add --siblingId <laatste blok van die sectie> --position after`.
 

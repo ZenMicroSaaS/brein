@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker, { handleRpc } from "../src/index";
-import { chunkText, ftsQuery, parseLinks, parseRelations, rrf } from "../src/lib";
+import { chunkText, entriesInPeriod, ftsQuery, parseLinks, parsePeriod, parseRelations, periodQuery, rrf, snippet } from "../src/lib";
 import { mockEnv } from "./mock-env";
 
 const NOVA = "8b469f4e-563e-5d75-9848-cc656fbe3997";
@@ -193,4 +193,91 @@ Zie ook [[Sanne de Vries#Tijdlijn]].`;
   assert.equal(mdId("Mensen/Jan Jansen.md"), "md:jan jansen");
   assert.equal(craftLink("s", "md:jan jansen", "Brein"), "obsidian://open?vault=Brein&file=jan%20jansen");
   assert.equal(craftLink("s", "md:jan jansen"), "jan jansen");
+});
+
+test("ftsQuery laat stopwoorden weg, tenzij er niets anders overblijft", () => {
+  assert.equal(ftsQuery("wat is er afgesproken met Nova"), '"afgesproken"* OR "nova"*');
+  assert.equal(ftsQuery("wie is wie"), '"wie"* OR "is"* OR "wie"*');
+});
+
+test("parsePeriod: dag, maand, jaar, open einde en fouten", () => {
+  const today = "2026-12-29";
+  assert.equal(parsePeriod(undefined, "", today), null);
+  assert.deepEqual(parsePeriod("2026-02", "2026-02", today), { van: "2026-02-01", tot: "2026-02-28" });
+  assert.deepEqual(parsePeriod("2024-02", "2024-02", today), { van: "2024-02-01", tot: "2024-02-29" });
+  assert.deepEqual(parsePeriod("2026", "2026", today), { van: "2026-01-01", tot: "2026-12-31" });
+  assert.deepEqual(parsePeriod("2026-11-05", undefined, today), { van: "2026-11-05", tot: today });
+  assert.deepEqual(parsePeriod("2027-01", undefined, today), { van: "2027-01-01", tot: "2027-01-31" });
+  for (const fout of ["december", "2026-13", "2026-02-30", "29-12-2026"]) assert.throws(() => parsePeriod(fout, undefined, today), /Ongeldige datum/);
+  assert.throws(() => parsePeriod("2026-12", "2026-11", today), /ligt na/);
+});
+
+test("periodQuery gebruikt hele jaren, hele maanden en losse dagen", () => {
+  assert.equal(periodQuery({ van: "2025-01-01", tot: "2026-02-02" }), '"2025" OR "2026 01" OR "2026 02 01" OR "2026 02 02"');
+});
+
+test("entriesInPeriod: de datum van de tijdlijnregel telt, niet die van de bron", () => {
+  const dec = { van: "2026-12-01", tot: "2026-12-31" };
+  // Zo staat een lange lijst in de index: alle regels achter elkaar.
+  const chunk = "Nova Health (Organisaties)\n\n## Tijdlijn\n\n- **2026-11-03** | Kennismaking [Bron: verslag, 2026-12-01] - **2026-12-10** | Offerte verstuurd - **2026-12** | Proef gestart";
+  assert.deepEqual(entriesInPeriod("Nova Health", chunk, dec), ["- **2026-12-10** | Offerte verstuurd", "- **2026-12** | Proef gestart"]);
+  // Een gesprek telt mee op de datum in de titel.
+  const gesprek = "2026-12-04 – Overleg – met Sanne (Gesprekken)\n\n## Besluiten\n\n- Nova start in maart";
+  assert.deepEqual(entriesInPeriod("2026-12-04 – Overleg – met Sanne", gesprek, dec), ["- Nova start in maart"]);
+  assert.deepEqual(entriesInPeriod("2026-11-04 – Overleg – met Sanne", gesprek, dec), []);
+  // Ook als een ouder gesprek een datum uit de periode noemt.
+  const ouder = "2026-11-04 – Overleg (Gesprekken)\n\n## Besluiten\n\n- Offerte wordt op 2026-12-10 getekend";
+  assert.deepEqual(entriesInPeriod("2026-11-04 – Overleg", ouder, dec), []);
+});
+
+test("tekst direct onder een kop blijft vindbaar als de sectie te lang is voor één fragment", async () => {
+  const env = mockEnv();
+  const tekst = "## Stand van zaken\nDe planner is op 2026-12-10 opgeleverd bij Acme. " + "Verdere toelichting op de planner. ".repeat(60);
+  await call(env, "indexeer_pagina", { page_id: ACME, titel: "Acme", map: "Organisaties", tekst });
+  const r = await call(env, "zoek", { vraag: "opgeleverd", van: "2026-12", tot: "2026-12" });
+  assert.match(r.resultaten[0].fragment, /opgeleverd bij Acme/);
+});
+
+test("snippet kiest de regel die bij de vraag past", () => {
+  const regels = ["- Kantoor in Utrecht", "- Offerte van [Sanne](block://x) is getekend"];
+  assert.equal(snippet(regels, "is de offerte getekend"), "- Offerte van Sanne is getekend");
+  const lang = snippet(["begin ".repeat(100) + "offerte getekend"], "offerte");
+  assert.ok(lang.includes("offerte getekend") && lang.length <= 402);
+});
+
+test("zoek met periode geeft alleen regels uit die periode", async () => {
+  const env = mockEnv();
+  const tekst = "## Tijdlijn\n- **2026-10-05** | Offerte besproken\n- **2026-12-10** | Offerte getekend door Sanne";
+  await call(env, "indexeer_pagina", { page_id: NOVA, titel: "Nova Health", map: "Organisaties", tekst });
+  await call(env, "indexeer_pagina", { page_id: ACME, titel: "Acme", map: "Organisaties", tekst: "## Tijdlijn\n- **2026-10-07** | Offerte afgewezen" });
+
+  const dec = await call(env, "zoek", { vraag: "wat gebeurde er met de offerte in december 2026", van: "2026-12", tot: "2026-12" });
+  assert.deepEqual(dec.periode, { van: "2026-12-01", tot: "2026-12-31" });
+  assert.deepEqual(dec.resultaten.map((r: { titel: string }) => r.titel), ["Nova Health"]);
+  assert.equal(dec.resultaten[0].fragment, "- **2026-12-10** | Offerte getekend door Sanne");
+
+  const okt = await call(env, "zoek", { vraag: "offerte", van: "2026-10", tot: "2026-10" });
+  assert.equal(okt.resultaten.length, 2);
+  assert.equal((await call(env, "zoek", { vraag: "offerte", van: "2025", tot: "2025" })).resultaten.length, 0);
+});
+
+test("verslagen wegen lager dan de pagina zelf, behalve binnen hun eigen map", async () => {
+  const env = mockEnv();
+  const tekst = "De proef met de planner loopt door.";
+  await call(env, "indexeer_pagina", { page_id: "p-verslag", titel: "Weekverslag", map: "Reflecties", tekst });
+  await call(env, "indexeer_pagina", { page_id: "p-pagina", titel: "Planner bij Acme", map: "Organisaties", tekst: tekst + " Acme betaalt de helft en Nova Health de rest." });
+  const alles = await call(env, "zoek", { vraag: "proef loopt door" });
+  assert.deepEqual(alles.resultaten.map((r: { page_id: string }) => r.page_id), ["p-pagina", "p-verslag"]);
+  const map = await call(env, "zoek", { vraag: "proef loopt door", map: "Reflecties" });
+  assert.equal(map.resultaten[0].page_id, "p-verslag");
+  assert.ok(map.resultaten[0].score > alles.resultaten[1].score);
+});
+
+test("Stand van zaken wint van een ouder open punt op dezelfde pagina", async () => {
+  const env = mockEnv();
+  const vulling = "Achtergrond over de samenwerking. ".repeat(34);
+  const tekst = `## Open punten\n- [ ] Overeenkomst met Acme nakijken\n\n${vulling}\n\n## Stand van zaken\n- Overeenkomst met Acme is getekend\n\n${vulling}`;
+  await call(env, "indexeer_pagina", { page_id: ACME, titel: "Acme", map: "Organisaties", tekst });
+  const r = await call(env, "zoek", { vraag: "wat is de stand van de overeenkomst met Acme" });
+  assert.match(r.resultaten[0].fragment, /is getekend/);
 });
