@@ -225,6 +225,17 @@ test("entriesInPeriod: de datum van de tijdlijnregel telt, niet die van de bron"
   const gesprek = "2026-12-04 – Overleg – met Sanne (Gesprekken)\n\n## Besluiten\n\n- Nova start in maart";
   assert.deepEqual(entriesInPeriod("2026-12-04 – Overleg – met Sanne", gesprek, dec), ["- Nova start in maart"]);
   assert.deepEqual(entriesInPeriod("2026-11-04 – Overleg – met Sanne", gesprek, dec), []);
+  // Ook als een ouder gesprek een datum uit de periode noemt.
+  const ouder = "2026-11-04 – Overleg (Gesprekken)\n\n## Besluiten\n\n- Offerte wordt op 2026-12-10 getekend";
+  assert.deepEqual(entriesInPeriod("2026-11-04 – Overleg", ouder, dec), []);
+});
+
+test("tekst direct onder een kop blijft vindbaar als de sectie te lang is voor één fragment", async () => {
+  const env = mockEnv();
+  const tekst = "## Stand van zaken\nDe planner is op 2026-12-10 opgeleverd bij Acme. " + "Verdere toelichting op de planner. ".repeat(60);
+  await call(env, "indexeer_pagina", { page_id: ACME, titel: "Acme", map: "Organisaties", tekst });
+  const r = await call(env, "zoek", { vraag: "opgeleverd", van: "2026-12", tot: "2026-12" });
+  assert.match(r.resultaten[0].fragment, /opgeleverd bij Acme/);
 });
 
 test("snippet kiest de regel die bij de vraag past", () => {

@@ -225,13 +225,16 @@ export function ftsPeriodQuery(q: string, p: Period): string {
   return words.length ? `(${periodQuery(p)}) AND (${wordsExpr(words)})` : periodQuery(p);
 }
 
+/** Longer lines that start with a heading are a long section stored on one line: heading and text together. */
+const MAX_HEADING = 80;
+
 /** The list items and paragraphs of a chunk, without the "Title (Map)" header. Long lists are stored on one line. */
 export function entries(chunk: string): string[] {
   const body = chunk.includes("\n\n") ? chunk.slice(chunk.indexOf("\n\n") + 2) : "";
   return body
     .split(/\n+|\s(?=- (?:\*\*|\[[ xX]\] ))|(?<=[\]).])\s(?=- )/)
     .map((e) => e.trim())
-    .filter((e) => e && !/^#{1,6}\s/.test(e) && e.replace(/\[Bron:[^\]]*\](\([^)]*\))?/g, "").trim());
+    .filter((e) => e && !(/^#{1,6}\s/.test(e) && e.length <= MAX_HEADING) && e.replace(/\[Bron:[^\]]*\](\([^)]*\))?/g, "").trim());
 }
 
 const inRange = (date: string, p: Period) =>
@@ -239,14 +242,14 @@ const inRange = (date: string, p: Period) =>
 
 /**
  * The entries of a chunk that belong to a period. A timeline line counts by its own date, not by the date of its source.
- * Other lines count by any date in them, or by the date in the page title (conversations, daily pages).
+ * On a dated page (conversations, daily pages) the date in the title decides; elsewhere any date in the line counts.
  */
 export function entriesInPeriod(title: string, chunk: string, p: Period): string[] {
   const titleDate = title.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
   return entries(chunk).filter((e) => {
     const own = e.match(/^[-*]\s+\*\*(\d{4}-\d{2}(?:-\d{2})?)\b/)?.[1];
     if (own) return inRange(own, p);
-    if (titleDate && inRange(titleDate, p)) return true;
+    if (titleDate) return inRange(titleDate, p);
     return (e.match(/(?<![\w-])\d{4}-\d{2}-\d{2}(?![\w-])/g) ?? []).some((d) => inRange(d, p));
   });
 }

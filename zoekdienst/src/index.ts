@@ -277,7 +277,7 @@ export async function zoek(env: Env, a: Args) {
   const weight = (id: string) => {
     const c = chunks.get(id)!;
     const report = !map && REPORT_MAPS.has(c.map) ? REPORT_WEIGHT : 1;
-    const current = !periode && /\n\n## Stand van zaken\n\n\S/.test(c.text) ? CURRENT_WEIGHT : 1;
+    const current = !periode && /\n\n## Stand van zaken\s+[^#\s]/.test(c.text) ? CURRENT_WEIGHT : 1;
     const title = titleMatches(c.title, vraag) ? TITLE_WEIGHT : 1;
     return report * current * title * (fillerIds.has(id) ? FILLER_WEIGHT : 1);
   };
